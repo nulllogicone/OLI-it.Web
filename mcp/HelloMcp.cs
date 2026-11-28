@@ -3,7 +3,9 @@ using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 
-public class HelloMcp
+namespace OliIt.Mcp;
+
+public class HelloMcpEndpoint
 {
     [Function("Mcp")]
     public async Task<HttpResponseData> Run([HttpTrigger(AuthorizationLevel.Function, "post", "get", Route = "mcp")] HttpRequestData req)
