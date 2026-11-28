@@ -10,9 +10,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: oli-mcp
     env:
-      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      RG: OLI-it.Web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -21,15 +20,15 @@ jobs:
       - run: dotnet publish mcp/HelloMcp.csproj -c Release -o publish
       - uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Deploy infrastructure
         id: infra
         run: |
           set -euo pipefail
           test -n "$RG"
-          az deployment group create -g "$RG" -f mcp/infra/main.bicep -o json > /tmp/deployment.json
+          az deployment group create -g "$RG" -n oli-mcp-${{ github.run_id }} -f mcp/infra/main.bicep --parameters location=westeurope -o json > /tmp/deployment.json
           echo "app=$(jq -r '.properties.outputs.functionAppName.value' /tmp/deployment.json)" >> "$GITHUB_OUTPUT"
           echo "endpoint=$(jq -r '.properties.outputs.endpoint.value' /tmp/deployment.json)" >> "$GITHUB_OUTPUT"
       - uses: Azure/functions-action@v1
