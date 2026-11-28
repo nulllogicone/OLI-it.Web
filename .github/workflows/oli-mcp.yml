@@ -10,6 +10,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: test
     env:
       RG: OLI-it.Web
     steps:
