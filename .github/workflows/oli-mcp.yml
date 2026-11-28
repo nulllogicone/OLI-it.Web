@@ -1,0 +1,53 @@
+name: Deploy OLI-it MCP
+on:
+  push:
+    branches: [feature/oli-it-mcp-server]
+    paths: ['mcp/**', '.github/workflows/oli-mcp.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: oli-mcp
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet publish mcp/HelloMcp.csproj -c Release -o publish
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy infrastructure
+        id: infra
+        run: |
+          set -euo pipefail
+          test -n "$RG"
+          az deployment group create -g "$RG" -f mcp/infra/main.bicep -o json > /tmp/deployment.json
+          echo "app=$(jq -r '.properties.outputs.functionAppName.value' /tmp/deployment.json)" >> "$GITHUB_OUTPUT"
+          echo "endpoint=$(jq -r '.properties.outputs.endpoint.value' /tmp/deployment.json)" >> "$GITHUB_OUTPUT"
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ steps.infra.outputs.app }}
+          package: publish
+      - name: Smoke test
+        env:
+          APP: ${{ steps.infra.outputs.app }}
+          ENDPOINT: ${{ steps.infra.outputs.endpoint }}
+        run: |
+          set -euo pipefail
+          KEY=$(az functionapp keys list -g "$RG" -n "$APP" --query functionKeys.default -o tsv)
+          test -n "$KEY"
+          echo "::add-mask::$KEY"
+          rpc() { curl --fail --silent --show-error --retry 5 --retry-all-errors -H "x-functions-key: $KEY" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$1" "$ENDPOINT"; }
+          rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' | jq -e '.result.serverInfo.name == "OLI-it"'
+          rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools[0].name == "hello_world"'
+          rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"hello_world","arguments":{}}}' | jq -e '.result.content[0].text == "Hello World from OLI-it!"'
+          echo "MCP endpoint: $ENDPOINT" >> "$GITHUB_STEP_SUMMARY"
