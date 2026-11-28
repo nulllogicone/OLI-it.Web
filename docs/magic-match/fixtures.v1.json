@@ -1,0 +1,869 @@
+{
+  "schemaVersion": 1,
+  "baseline": "oli.beissen and oli.fischen at the modern base pinned in source-map.md",
+  "coordinateOrder": [
+    "NetzGuid",
+    "KnotenGuid",
+    "BaumGuid",
+    "ZweigGuid"
+  ],
+  "weightOrder": {
+    "ring": [
+      "OLIs",
+      "Get"
+    ],
+    "hole": [
+      "ILOs",
+      "Fit"
+    ]
+  },
+  "coordinates": {
+    "K1": [
+      "N1",
+      "K1",
+      null,
+      null
+    ],
+    "K2": [
+      "N1",
+      "K2",
+      null,
+      null
+    ],
+    "K3": [
+      "N2",
+      "K3",
+      null,
+      null
+    ],
+    "K1Z1": [
+      "N1",
+      "K1",
+      "B1",
+      "Z1"
+    ],
+    "K1Z2": [
+      "N1",
+      "K1",
+      "B1",
+      "Z2"
+    ],
+    "K2Z2": [
+      "N1",
+      "K2",
+      "B1",
+      "Z2"
+    ],
+    "K1Z3": [
+      "N1",
+      "K1",
+      "B2",
+      "Z3"
+    ],
+    "K1Z1NoBaum": [
+      "N1",
+      "K1",
+      null,
+      "Z1"
+    ]
+  },
+  "topology": {
+    "knoten": [
+      {
+        "id": "K1",
+        "netz": "N1",
+        "weiterBaum": "B1"
+      },
+      {
+        "id": "K2",
+        "netz": "N1",
+        "weiterBaum": "B1"
+      },
+      {
+        "id": "K3",
+        "netz": "N2"
+      }
+    ],
+    "zweig": [
+      {
+        "id": "Z1",
+        "baum": "B1",
+        "weiterBaum": "B2"
+      },
+      {
+        "id": "Z2",
+        "baum": "B1",
+        "weiterNetz": "N2"
+      },
+      {
+        "id": "Z3",
+        "baum": "B2"
+      }
+    ]
+  },
+  "pairCases": [
+    {
+      "id": "strict-equal-threshold",
+      "rings": [
+        [
+          "K1Z1",
+          3,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Same Knoten and Zweig; opposite verb meets Get."
+    },
+    {
+      "id": "strict-threshold-short",
+      "rings": [
+        [
+          "K1Z1",
+          3,
+          3
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "Opposite verb is below Get."
+    },
+    {
+      "id": "strict-ancestor",
+      "rings": [
+        [
+          "K1",
+          3,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Requiring row omits Zweig."
+    },
+    {
+      "id": "strict-descendant",
+      "rings": [
+        [
+          "K1Z1",
+          3,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "Requiring row specifies a Zweig."
+    },
+    {
+      "id": "angler-strict-ancestor",
+      "rings": [
+        [
+          "K1Z1",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K1",
+          3,
+          2
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Loch omits Zweig and Ring meets Fit."
+    },
+    {
+      "id": "angler-strict-descendant",
+      "rings": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z1",
+          3,
+          2
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "Loch specifies a Zweig."
+    },
+    {
+      "id": "strict-nested-branch",
+      "rings": [
+        [
+          "K1Z1",
+          3,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z3",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "A further branch with the same Knoten has a different Zweig."
+    },
+    {
+      "id": "strict-onward-netz",
+      "rings": [
+        [
+          "K1",
+          3,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K3",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "A reachable node in another Netz has a different Knoten."
+    },
+    {
+      "id": "loose-node-pooling",
+      "rings": [
+        [
+          "K1",
+          2,
+          2
+        ],
+        [
+          "K2",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K2",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "The K2 witness projects the required N1."
+    },
+    {
+      "id": "loose-node-distinct-netz",
+      "rings": [
+        [
+          "K1",
+          2,
+          2
+        ],
+        [
+          "K3",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K3",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "A witness in N2 does not cover N1."
+    },
+    {
+      "id": "loose-branch-pooling",
+      "rings": [
+        [
+          "K1Z1",
+          2,
+          2
+        ],
+        [
+          "K2Z2",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K2Z2",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "The K2/Z2 witness projects the required B1."
+    },
+    {
+      "id": "loose-branch-mismatch",
+      "rings": [
+        [
+          "K1Z1",
+          2,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z2",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "B1 alone supplies no equal branch witness."
+    },
+    {
+      "id": "loose-null-baum-projection",
+      "rings": [
+        [
+          "K1Z1",
+          2,
+          2
+        ]
+      ],
+      "holes": [
+        [
+          "K1Z1NoBaum",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Malformed but representable input. The qualifying Loch projects NULL; NOT IN is UNKNOWN."
+    },
+    {
+      "id": "missing-rings",
+      "rings": [],
+      "holes": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": -1,
+      "reason": "Code presence gate."
+    },
+    {
+      "id": "missing-holes",
+      "rings": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "holes": [],
+      "expectedReturn": -1,
+      "reason": "Angler presence gate."
+    },
+    {
+      "id": "optional-disjoint",
+      "rings": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K3",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Both sides are populated and no active requirement exists."
+    },
+    {
+      "id": "negative-is-not-a-veto",
+      "rings": [
+        [
+          "K1",
+          1,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K1",
+          2,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Verb 1 has no dedicated rejection gate."
+    },
+    {
+      "id": "mandatory-accepts-verb-one-at-zero",
+      "rings": [
+        [
+          "K1",
+          3,
+          0
+        ]
+      ],
+      "holes": [
+        [
+          "K1",
+          1,
+          0
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "Representable outside the dropdown; 1 meets threshold 0."
+    },
+    {
+      "id": "no-single-choice-enforcement",
+      "rings": [
+        [
+          "K1",
+          3,
+          3
+        ],
+        [
+          "K2",
+          3,
+          3
+        ]
+      ],
+      "holes": [
+        [
+          "K1",
+          3,
+          3
+        ],
+        [
+          "K2",
+          3,
+          3
+        ]
+      ],
+      "expectedReturn": 0,
+      "reason": "All four requirements are met despite multiple coordinates in N1."
+    }
+  ],
+  "persistenceCases": [
+    {
+      "id": "knoten-opens-baum",
+      "action": "MakeWeiterKnoten",
+      "args": [
+        "K1",
+        false
+      ],
+      "markable": true,
+      "expectedNewRows": [],
+      "expectedNext": "B1"
+    },
+    {
+      "id": "branch-copies-anchor-defaults",
+      "action": "MakeWeiterZweig",
+      "args": [
+        "K1",
+        "Z1",
+        false
+      ],
+      "markable": true,
+      "anchorDefaults": {
+        "OLIs": 3,
+        "Get": 2,
+        "ILOs": 2,
+        "Fit": 0
+      },
+      "expectedNewRowsByOwnerType": {
+        "Code": [
+          [
+            "K1Z1",
+            3,
+            2
+          ]
+        ],
+        "Angler": [
+          [
+            "K1Z1",
+            2,
+            0
+          ]
+        ]
+      },
+      "expectedNext": "B2"
+    },
+    {
+      "id": "nested-branch-retains-anchor",
+      "action": "MakeWeiterZweig",
+      "args": [
+        "K1",
+        "Z3",
+        false
+      ],
+      "markable": true,
+      "anchorDefaults": {
+        "OLIs": 3,
+        "Get": 2,
+        "ILOs": 2,
+        "Fit": 0
+      },
+      "expectedNewRowsByOwnerType": {
+        "Code": [
+          [
+            "K1Z3",
+            3,
+            2
+          ]
+        ],
+        "Angler": [
+          [
+            "K1Z3",
+            2,
+            0
+          ]
+        ]
+      },
+      "expectedNext": null
+    },
+    {
+      "id": "change-selected-branch",
+      "action": "UpdateZweig",
+      "args": [
+        "K1",
+        "Z1",
+        "33"
+      ],
+      "markable": true,
+      "initialRows": [
+        [
+          "K1Z1",
+          3,
+          2
+        ]
+      ],
+      "expectedRows": [
+        [
+          "K1Z1",
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "clear-knoten-includes-branches",
+      "action": "ClearKnoten",
+      "args": [
+        "K1"
+      ],
+      "markable": true,
+      "initialRows": [
+        [
+          "K1",
+          2,
+          0
+        ],
+        [
+          "K1Z1",
+          3,
+          2
+        ],
+        [
+          "K2",
+          2,
+          0
+        ]
+      ],
+      "expectedRows": [
+        [
+          "K2",
+          2,
+          0
+        ]
+      ]
+    }
+  ],
+  "reconciliationCases": [
+    {
+      "id": "fixed-code-all-anglers",
+      "codes": {
+        "C1": [
+          [
+            "K1",
+            3,
+            2
+          ]
+        ],
+        "C2": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ]
+      },
+      "anglers": {
+        "A1": [
+          [
+            "K1Z1",
+            2,
+            0
+          ]
+        ],
+        "A2": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ],
+        "A3": [
+          [
+            "K1",
+            2,
+            0
+          ]
+        ]
+      },
+      "initialPairs": [
+        [
+          "C1",
+          "A2"
+        ],
+        [
+          "C1",
+          "A3"
+        ],
+        [
+          "C2",
+          "A2"
+        ]
+      ],
+      "arguments": [
+        "C1",
+        "*"
+      ],
+      "expectedPairs": [
+        [
+          "C1",
+          "A1"
+        ],
+        [
+          "C1",
+          "A3"
+        ],
+        [
+          "C2",
+          "A2"
+        ]
+      ],
+      "expectedRetainedMetadata": [
+        [
+          "C1",
+          "A3"
+        ],
+        [
+          "C2",
+          "A2"
+        ]
+      ]
+    },
+    {
+      "id": "all-codes-fixed-angler",
+      "codes": {
+        "C1": [
+          [
+            "K1",
+            3,
+            2
+          ]
+        ],
+        "C2": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ]
+      },
+      "anglers": {
+        "A1": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ],
+        "A2": [
+          [
+            "K1",
+            2,
+            0
+          ]
+        ]
+      },
+      "initialPairs": [
+        [
+          "C1",
+          "A1"
+        ],
+        [
+          "C1",
+          "A2"
+        ]
+      ],
+      "arguments": [
+        "*",
+        "A1"
+      ],
+      "expectedPairs": [
+        [
+          "C1",
+          "A2"
+        ],
+        [
+          "C2",
+          "A1"
+        ]
+      ],
+      "expectedRetainedMetadata": [
+        [
+          "C1",
+          "A2"
+        ]
+      ]
+    },
+    {
+      "id": "both-wildcard",
+      "codes": {
+        "C1": [
+          [
+            "K1",
+            3,
+            2
+          ]
+        ],
+        "C2": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ]
+      },
+      "anglers": {
+        "A1": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ],
+        "A2": [
+          [
+            "K1",
+            2,
+            0
+          ]
+        ]
+      },
+      "initialPairs": [
+        [
+          "C1",
+          "A1"
+        ]
+      ],
+      "arguments": [
+        "*",
+        "*"
+      ],
+      "expectedPairs": [
+        [
+          "C1",
+          "A2"
+        ],
+        [
+          "C2",
+          "A1"
+        ],
+        [
+          "C2",
+          "A2"
+        ]
+      ],
+      "expectedRetainedMetadata": []
+    },
+    {
+      "id": "null-is-not-wildcard",
+      "codes": {
+        "C1": [
+          [
+            "K1",
+            3,
+            2
+          ]
+        ]
+      },
+      "anglers": {
+        "A1": [
+          [
+            "K2",
+            2,
+            0
+          ]
+        ]
+      },
+      "initialPairs": [
+        [
+          "C1",
+          "A1"
+        ]
+      ],
+      "arguments": [
+        null,
+        "*"
+      ],
+      "expectedPairs": [
+        [
+          "C1",
+          "A1"
+        ]
+      ],
+      "expectedRetainedMetadata": [
+        [
+          "C1",
+          "A1"
+        ]
+      ]
+    }
+  ]
+}

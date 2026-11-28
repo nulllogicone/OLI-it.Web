@@ -1,5 +1,7 @@
 # Magic Match Logic (`oli.fischen` + `oli.beissen`)
 
+For the revision-pinned legacy discovery, the exact loose-group predicates and the synthetic SQL replay, see the [Wortraum and Magic Match specification](magic-match/semantic-spec.md).
+
 Last updated: 2026-06-18  
 Status: draft
 
