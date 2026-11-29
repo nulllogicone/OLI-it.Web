@@ -48,6 +48,9 @@ jobs:
           rpc() { curl --fail --silent --show-error --retry 5 --retry-all-errors -H "x-functions-key: $KEY" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$1" "$ENDPOINT"; }
           rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' | jq -e '.result.serverInfo.name == "OLI-it"'
           rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools[0].name == "hello_world"'
+          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools | any(.name == "hello_world")'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"hello_world","arguments":{}}}' | jq -e '.result.content[0].text == "Hello World from OLI-it!"'
+          rpc '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' | jq -e '.result.tools | length == 14'
+          rpc '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"search_wortraum","arguments":{"query":"Azure"}}}' | jq -e '.result.content[0].text | fromjson | .mock and (.data | length == 1)'
+          rpc '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"preview_match","arguments":{}}}' | jq -e '.result.content[0].text | fromjson | .mock and .data.simulated'
           echo "MCP endpoint: $ENDPOINT" >> "$GITHUB_STEP_SUMMARY"
