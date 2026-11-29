@@ -50,7 +50,9 @@ jobs:
           rpc '{"jsonrpc":"2.0","method":"notifications/initialized"}'
           rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools | any(.name == "hello_world")'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"hello_world","arguments":{}}}' | jq -e '.result.content[0].text == "Hello World from OLI-it!"'
-          rpc '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' | jq -e '.result.tools | length == 14'
-          rpc '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"search_wortraum","arguments":{"query":"Azure"}}}' | jq -e '.result.content[0].text | fromjson | .mock and (.data | length == 1)'
+          rpc '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' | jq -e '.result.tools | length == 15'
+          rpc '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"search_wortraum","arguments":{"query":"Azure"}}}' | jq -e '.result.content[0].text | fromjson | (.mock == false) and (.data | type == "array")'
           rpc '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"preview_match","arguments":{}}}' | jq -e '.result.content[0].text | fromjson | .mock and .data.simulated'
+          rpc '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"check_database_connection","arguments":{}}}' | jq -e '.result.content[0].text | fromjson | (.mock == false) and .connected'
+          rpc '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"get_wortraum_roots","arguments":{}}}' | jq -e '.result.content[0].text | fromjson | (.mock == false) and (.data | length > 0)'
           echo "MCP endpoint: $ENDPOINT" >> "$GITHUB_STEP_SUMMARY"
