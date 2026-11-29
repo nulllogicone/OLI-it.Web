@@ -60,6 +60,13 @@ jobs:
         }
     - name: Test
       run: dotnet test "OLI-it.Web.Tests" --configuration ${{ env.CONFIGURATION }} --filter "FullyQualifiedName~PostItCreationTests"
+    - name: Test Codex markings experiment
+      if: github.ref == 'refs/heads/feature/magic-match-codex'
+      run: dotnet test "OLI-it.Web.Tests" --configuration ${{ env.CONFIGURATION }} --filter "FullyQualifiedName~MarkingTests|FullyQualifiedName~AnglerTests"
+    - name: Replay Codex matching fixtures
+      if: github.ref == 'refs/heads/feature/magic-match-codex'
+      shell: pwsh
+      run: pwsh -NoProfile -File docs/magic-match/replay-fixtures.ps1
     - name: Publish
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-build --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Publish Artifacts
@@ -71,7 +78,7 @@ jobs:
   deploy-test:
     runs-on: windows-latest
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/feature/magic-match-codex'
     environment: test
     env:
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}

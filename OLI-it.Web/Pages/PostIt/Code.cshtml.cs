@@ -6,11 +6,13 @@ using OLI_it.Web.Models;
 
 namespace OLI_it.Web.Pages.PostIt
 {
-    public class CodeModel : PageModel
+    public class CodeModel : MarkingsPageModel
     {
+        protected override bool IsAngler => false;
+
         private readonly OliItDbContext _context;
 
-        public CodeModel(OliItDbContext context)
+        public CodeModel(OliItDbContext context, OLI_it.Web.Services.WortraumCacheService vocabulary) : base(context, vocabulary)
         {
             _context = context;
         }
@@ -48,6 +50,7 @@ namespace OLI_it.Web.Pages.PostIt
                 .OrderByDescending(c => c.Gescannt)
                 .ToListAsync();
 
+            await LoadMarkingsAsync(id.Value);
             ViewData["Sidebar"] = "_SidebarUnified";
 
             return Page();

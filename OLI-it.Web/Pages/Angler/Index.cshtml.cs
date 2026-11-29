@@ -6,11 +6,13 @@ using OLI_it.Web.Models;
 
 namespace OLI_it.Web.Pages.Angler
 {
-    public class IndexModel : PageModel
+    public class IndexModel : MarkingsPageModel
     {
+        protected override bool IsAngler => true;
+
         private readonly OliItDbContext _context;
 
-        public IndexModel(OliItDbContext context)
+        public IndexModel(OliItDbContext context, OLI_it.Web.Services.WortraumCacheService vocabulary) : base(context, vocabulary)
         {
             _context = context;
         }
@@ -49,6 +51,7 @@ namespace OLI_it.Web.Pages.Angler
                 .Take(50)
                 .ToListAsync();
 
+            await LoadMarkingsAsync(id.Value);
             ViewData["Sidebar"] = "_SidebarUnified";
 
             return Page();

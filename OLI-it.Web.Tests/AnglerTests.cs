@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using OLI_it.Web.Services;
 using OLI_it.Web.Models;
 using OLI_it.Web.Pages.Angler;
 
@@ -53,7 +55,8 @@ public sealed class AnglerTests(PostItCreationDatabase database) : IClassFixture
         Assert.IsType<RedirectToPageResult>(await edit.OnPostAsync(id, default));
 
         await using var verify = database.Open();
-        var detail = new IndexModel(verify) { PageContext = Context(ownerId) };
+        using var services = MarkingTests.VocabularyServices(database);
+        var detail = new IndexModel(verify, services.GetRequiredService<WortraumCacheService>()) { PageContext = Context(ownerId) };
         Assert.IsType<PageResult>(await detail.OnGetAsync(id));
         Assert.Equal("Fresh catch", detail.Angler!.Angler1);
         Assert.Null(detail.Angler.Beschreibung);

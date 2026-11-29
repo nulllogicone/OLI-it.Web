@@ -18,6 +18,9 @@
         }
     </div>
 
+    @await Html.PartialAsync("_Markings", Model.Markings)
+
+
     <div class="content-section">
         <h3>Codes (Descriptions)</h3>
         @if (Model.Codes.Any())

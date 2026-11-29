@@ -23,6 +23,9 @@
         }
     </div>
 
+    @await Html.PartialAsync("_Markings", Model.Markings)
+
+
     @if (Model.PostIt != null)
     {
         @if (User.Identity?.IsAuthenticated == true)

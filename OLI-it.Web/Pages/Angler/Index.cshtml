@@ -17,6 +17,9 @@
         }
     </div>
 
+    @await Html.PartialAsync("_Markings", Model.Markings)
+
+
     @if (Model.Angler != null)
     {
         var tabs = new List<(string Id, string Label, bool IsActive)>

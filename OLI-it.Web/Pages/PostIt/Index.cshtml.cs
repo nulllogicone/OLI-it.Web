@@ -7,11 +7,13 @@ using System.Security.Claims;
 
 namespace OLI_it.Web.Pages.PostIt
 {
-    public class IndexModel : PageModel
+    public class IndexModel : MarkingsPageModel
     {
+        protected override bool IsAngler => false;
+
         private readonly OliItDbContext _context;
 
-        public IndexModel(OliItDbContext context)
+        public IndexModel(OliItDbContext context, OLI_it.Web.Services.WortraumCacheService vocabulary) : base(context, vocabulary)
         {
             _context = context;
         }
@@ -115,6 +117,7 @@ namespace OLI_it.Web.Pages.PostIt
                 ViewData["UserCanEdit"] = false;
             }
 
+            await LoadMarkingsAsync(id.Value);
             ViewData["Sidebar"] = "_SidebarUnified";
 
             return Page();

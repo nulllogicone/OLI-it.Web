@@ -1,0 +1,151 @@
+@using OLI_it.Web.Pages
+@model MarkingsView
+@{
+    var verb = Model.IsAngler ? "ILOs" : "OLIs";
+    var threshold = Model.IsAngler ? "Fit" : "Get";
+    var stamm = Context.Request.Query["stamm"].ToString();
+}
+<section class="content-section my-4" id="wortraum-markings" aria-labelledby="wortraum-markings-heading">
+    <h2 id="wortraum-markings-heading">Wortraum markings</h2>
+    <p>@verb is the marking verb. @threshold is the minimum opposite verb required where a matching rule applies. A saved zero threshold is a value.</p>
+    <details class="mb-3">
+        <summary>How the weight pairs work</summary>
+        <p>33 and 32 apply a strict requirement at this coordinate. 22 participates in a loose requirement grouped by Netz or Baum. 20 sets no requirement. 10 is historically labeled Nicht. The matching procedure has no explicit veto for it.</p>
+    </details>
+    @if (TempData["MarkingStatus"] is string status)
+    {
+        <p role="status" class="alert alert-success">@status</p>
+    }
+    @if (Model.Rows.Count == 0)
+    {
+        <p>No markings saved.</p>
+    }
+    @for (var index = 0; index < Model.Targets.Count; index++)
+    {
+        var target = Model.Targets[index];
+        var rows = Model.Rows.Where(r => r.Target == target).ToList();
+        @if (!Model.IsAngler)
+        {
+            <h3 class="h5">Code @(index + 1) <small class="text-body-secondary text-break">@target</small></h3>
+            @if (rows.Count == 0 && Model.Rows.Count > 0)
+            {
+                <p>No markings saved for this Code.</p>
+            }
+        }
+        <ul class="list-group mb-3">
+            @foreach (var row in rows)
+            {
+                <li class="list-group-item text-break">
+                    <div class="fw-semibold">@row.Label</div>
+                    <div>@verb @row.Verb · @threshold @row.Threshold</div>
+                    @if (!row.CanEdit)
+                    {
+                        <small>Saved marking requires review before editing.</small>
+                    }
+                    @if (Model.IsOwner && row.CanEdit)
+                    {
+                        <form method="post" asp-page-handler="Marking" asp-route-id="@Model.Id" asp-route-stamm="@stamm" class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                            <input type="hidden" name="target" value="@target" />
+                            <input type="hidden" name="rowId" value="@row.Id" />
+                            <label for="weight-@row.Id" class="visually-hidden">@verb / @threshold for @row.Label</label>
+                            <select id="weight-@row.Id" name="weight" class="form-select w-auto">
+                                @foreach (var option in MarkingsPageModel.WeightOptions)
+                                {
+                                    <option value="@option" selected="@(option == row.Weight)">@option[0] / @option[1]</option>
+                                }
+                            </select>
+                            <button class="btn btn-outline-primary" name="operation" value="save">Save weights</button>
+                            <button class="btn btn-outline-danger" name="operation" value="remove">Remove</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.IsOwner && Model.Targets.Count > 0)
+    {
+        <h3 class="h5">Add a marking</h3>
+        <form method="get" action="#wortraum-markings" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+            <input type="hidden" name="stamm" value="@stamm" />
+            @if (Model.Targets.Count == 1)
+            {
+                <input type="hidden" name="markTarget" value="@Model.Targets[0]" />
+            }
+            else
+            {
+                <div>
+                    <label for="mark-target">Code</label>
+                    <select class="form-select" id="mark-target" name="markTarget" required>
+                        @for (var index = 0; index < Model.Targets.Count; index++)
+                        {
+                            var target = Model.Targets[index];
+                            <option value="@target" selected="@(target == Model.Target)">Code @(index + 1)</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div>
+                <label for="mark-netz">Netz</label>
+                <select class="form-select" id="mark-netz" name="markNetz" required>
+                    <option value="">Choose a Netz</option>
+                    @foreach (var netz in Model.Netze)
+                    {
+                        <option value="@netz.NetzGuid" selected="@(netz.NetzGuid == Model.Netz?.NetzGuid)">@netz.Netz1</option>
+                    }
+                </select>
+            </div>
+            <button class="btn btn-outline-primary">Show Knoten</button>
+        </form>
+        @if (Model.Target is Guid pickedTarget && Model.Netz is { } net)
+        {
+            <form method="get" action="#wortraum-markings" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                <input type="hidden" name="stamm" value="@stamm" />
+                <input type="hidden" name="markNetz" value="@net.NetzGuid" />
+                <input type="hidden" name="markTarget" value="@pickedTarget" />
+                <div>
+                    <label for="mark-knoten">Anchor Knoten in @net.Netz1</label>
+                    <select class="form-select" id="mark-knoten" name="markKnoten" required>
+                        <option value="">Choose a Knoten</option>
+                        @foreach (var node in net.Knotens.OrderBy(k => k.Knoten1))
+                        {
+                            <option value="@node.KnotenGuid" selected="@(node.KnotenGuid == Model.Anchor?.KnotenGuid)">@node.Knoten1</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-outline-primary">Show marking options</button>
+            </form>
+            @if (Model.Anchor is { } anchor)
+            {
+                var defaultVerb = Model.IsAngler ? anchor.VgbIlos : anchor.VgbOlis;
+                var defaultThreshold = Model.IsAngler ? anchor.VgbFit : anchor.VgbGet;
+                var defaultPair = MarkingsPageModel.WeightOptions.FirstOrDefault(w => w[0] - '0' == defaultVerb && w[1] - '0' == defaultThreshold);
+                <form method="post" asp-page-handler="Marking" asp-route-id="@Model.Id" asp-route-stamm="@stamm" class="d-flex flex-wrap align-items-end gap-2">
+                    <input type="hidden" name="target" value="@pickedTarget" />
+                    <input type="hidden" name="knoten" value="@anchor.KnotenGuid" />
+                    <div class="mw-100">
+                        <label for="mark-zweig">Coordinate under @anchor.Knoten1</label>
+                        <select class="form-select" id="mark-zweig" name="zweig">
+                            <option value="">Knoten only</option>
+                            @foreach (var branch in Model.Branches)
+                            {
+                                <option value="@branch.ZweigGuid">@branch.Baum.Baum1 / @branch.Zweig1</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mark-weight">@verb / @threshold</label>
+                        <select class="form-select" id="mark-weight" name="weight" required>
+                            <option value="">Choose weights</option>
+                            @foreach (var option in MarkingsPageModel.WeightOptions)
+                            {
+                                <option value="@option" selected="@(option == defaultPair)">@option[0] / @option[1]</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" name="operation" value="add">Add marking</button>
+                </form>
+                <p class="small mt-2">Anchor defaults are @defaultVerb / @defaultThreshold. Saving a marking leaves existing catches as they are.</p>
+            }
+        }
+    }
+</section>
