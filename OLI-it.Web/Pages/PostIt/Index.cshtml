@@ -34,6 +34,7 @@
         {
             ("stamms", $"Stamms ({Model.PostItStamms?.Count ?? 0})", true),
             ("codes", $"Codes ({Model.PostItCodes?.Count ?? 0})", false),
+            ("markings", $"Markings ({Model.CodeMarkings.Sum(m => m.Profile.Count)})", false),
             ("toplabs", $"TopLabs ({Model.PostItTopLabs?.Count ?? 0})", false),
             ("spiegel", $"Matching ({Model.PostItSpiegel?.Count ?? 0})", false)
 
@@ -49,6 +50,21 @@
         <div id="codes" class="tab-content">
             <h3>Codes (Descriptions)</h3>
             @await Html.PartialAsync("_ChildCodesTable", Model.PostItCodes ?? new List<OLI_it.Web.Models.Code>())
+        </div>
+
+        <div id="markings" class="tab-content">
+            @if (!string.IsNullOrEmpty(Model.MarkingStatus))
+            {
+                <div class="marking-status @(Model.MarkingStatusIsError ? "marking-status--error" : "")" role="status">@Model.MarkingStatus</div>
+            }
+            @if (Model.CodeMarkings.Count == 0)
+            {
+                <p class="no-data">This PostIt has no Code, so there is nothing to mark.</p>
+            }
+            @foreach (var panel in Model.CodeMarkings)
+            {
+                @await Html.PartialAsync("_MarkingPanel", panel)
+            }
         </div>
 
         <div id="spiegel" class="tab-content">

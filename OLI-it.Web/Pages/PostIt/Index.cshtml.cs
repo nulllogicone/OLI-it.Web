@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using OLI_it.Web.Data;
 using OLI_it.Web.Models;
+using OLI_it.Web.Pages.Shared;
+using OLI_it.Web.Services.Markings;
 using System.Security.Claims;
 
 namespace OLI_it.Web.Pages.PostIt
@@ -10,10 +12,12 @@ namespace OLI_it.Web.Pages.PostIt
     public class IndexModel : PageModel
     {
         private readonly OliItDbContext _context;
+        private readonly MarkingService _markings;
 
-        public IndexModel(OliItDbContext context)
+        public IndexModel(OliItDbContext context, MarkingService markings)
         {
             _context = context;
+            _markings = markings;
         }
 
         public Models.Stamm? Stamm { get; set; }
@@ -25,6 +29,9 @@ namespace OLI_it.Web.Pages.PostIt
         public List<Models.Spiegel>? PostItSpiegel { get; set; }
         public List<Wurzeln>? PostItStamms { get; set; }
         public Guid? AuthorStammGuid { get; set; }
+        public List<MarkingPanelModel> CodeMarkings { get; set; } = new();
+        public string? MarkingStatus { get; set; }
+        public bool MarkingStatusIsError { get; set; }
 
         public async Task<IActionResult> OnGetAsync(Guid? id, Guid? stamm)
         {
@@ -114,6 +121,20 @@ namespace OLI_it.Web.Pages.PostIt
             {
                 ViewData["UserCanEdit"] = false;
             }
+
+            // Wortraum markings (oli.Ringe) of each Code: public read, author-only edit via the Code page
+            var viewer = MarkingService.StammOf(User);
+            foreach (var codeItem in PostItCodes)
+            {
+                CodeMarkings.Add(new MarkingPanelModel
+                {
+                    Profile = await _markings.LoadAsync(MarkingKind.Code, codeItem.CodeGuid, viewer),
+                    EditorUrl = $"/code/{codeItem.CodeGuid}",
+                    ReturnUrl = $"/postit/{id.Value}",
+                    OwnerLabel = PostItCodes.Count == 1 ? "Code of this PostIt" : $"Code {codeItem.Kommentar}"
+                });
+            }
+            (MarkingStatus, MarkingStatusIsError) = MarkingHandlers.ReadStatus(this);
 
             ViewData["Sidebar"] = "_SidebarUnified";
 

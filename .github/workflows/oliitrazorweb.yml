@@ -59,7 +59,7 @@ jobs:
           Start-Sleep -Seconds 2
         }
     - name: Test
-      run: dotnet test "OLI-it.Web.Tests" --configuration ${{ env.CONFIGURATION }} --filter "FullyQualifiedName~PostItCreationTests"
+      run: dotnet test "OLI-it.Web.Tests" --configuration ${{ env.CONFIGURATION }} --filter "FullyQualifiedName~PostItCreationTests|FullyQualifiedName~Marking|FullyQualifiedName~AnglerTests"
     - name: Publish
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-build --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Publish Artifacts
@@ -103,11 +103,12 @@ jobs:
         client-id: ${{ env.AZURE_CLIENT_ID }}
         tenant-id: ${{ env.AZURE_TENANT_ID }}
         subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+    # Magic Match UX experiment (#64): this experiment branch deploys only to its own slot, never to shared test.
     - name: Deploy to test slot
       uses: azure/webapps-deploy@v2
       with:
         app-name: ${{ env.AZURE_WEBAPP_NAME }}
-        slot-name: test
+        slot-name: ${{ github.ref == 'refs/heads/feature/magic-match-claude' && 'ux-claude' || 'test' }}
         package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
 
   deploy-prod:

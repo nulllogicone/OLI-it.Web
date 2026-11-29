@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using OLI_it.Web.Data;
 using OLI_it.Web.Endpoints;
 using OLI_it.Web.Services;
+using OLI_it.Web.Services.Markings;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -78,6 +79,10 @@ builder.Services.AddScoped<ChartService>();
 builder.Services.AddScoped<PostItCreationService>();
 builder.Services.AddSingleton<PostItCreationTicket>();
 
+// Magic Match marking editor (public reads, owner-only writes)
+builder.Services.AddSingleton<WortraumGraphService>();
+builder.Services.AddScoped<MarkingService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -103,5 +108,8 @@ app.MapRazorPages()
 
 // Map authentication endpoints
 app.MapAuthenticationEndpoints();
+app.MapMarkingEndpoints();
 
 app.Run();
+
+public partial class Program;

@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OLI_it.Web.Models;
 using OLI_it.Web.Pages.Angler;
+using OLI_it.Web.Services.Markings;
 
 namespace OLI_it.Web.Tests;
 
@@ -53,13 +55,37 @@ public sealed class AnglerTests(PostItCreationDatabase database) : IClassFixture
         Assert.IsType<RedirectToPageResult>(await edit.OnPostAsync(id, default));
 
         await using var verify = database.Open();
-        var detail = new IndexModel(verify) { PageContext = Context(ownerId) };
+        await using var services = MarkingServices(database.ConnectionString);
+        using var scope = services.CreateScope();
+        var detail = new IndexModel(verify, scope.ServiceProvider.GetRequiredService<MarkingService>(),
+            services.GetRequiredService<WortraumGraphService>()) { PageContext = Context(ownerId) };
+        detail.TempData = new TempDataDictionary(detail.PageContext.HttpContext, new NoTempData());
         Assert.IsType<PageResult>(await detail.OnGetAsync(id));
+        Assert.True(detail.Markings!.Profile.CanEdit);
+        Assert.Equal(0, detail.Markings.Profile.Count);
         Assert.Equal("Fresh catch", detail.Angler!.Angler1);
         Assert.Null(detail.Angler.Beschreibung);
         Assert.Equal(created.Datum, detail.Angler.Datum);
         Assert.Equal(ownerId, detail.Angler.StammGuid);
         Assert.Equal(code.PostIt.PostItGuid, Assert.Single(detail.CatchedPostIts!).Code.PostIt.PostItGuid);
+    }
+
+    private static ServiceProvider MarkingServices(string connectionString)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddMemoryCache();
+        services.AddDbContext<OLI_it.Web.Data.OliItDbContext>(o => o.UseSqlServer(connectionString));
+        services.AddSingleton<OLI_it.Web.Services.WortraumCacheService>();
+        services.AddSingleton<WortraumGraphService>();
+        services.AddScoped<MarkingService>();
+        return services.BuildServiceProvider();
+    }
+
+    private sealed class NoTempData : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 
     private static PageContext Context(Guid stammId)

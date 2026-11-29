@@ -40,6 +40,13 @@
             <a href="/postit/@Model.Code.PostItGuid/code" class="btn btn-secondary">Back to PostIt's Codes</a>
             <a href="/postit/@Model.Code.PostItGuid" class="btn btn-secondary">View PostIt</a>
         </div>
+
+        @if (Model.Markings != null)
+        {
+            <div id="markings" class="markings-anchor">
+                @await Html.PartialAsync("_MarkingPanel", Model.Markings)
+            </div>
+        }
     }
     else
     {

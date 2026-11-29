@@ -1,0 +1,233 @@
+@using OLI_it.Web.Pages.Shared
+@using OLI_it.Web.Services.Markings
+@model MarkingPanelModel
+@{
+    var p = Model.Profile;
+    var isCode = p.Kind == MarkingKind.Code;
+    var other = isCode ? "Angler" : "Code";
+    var kindName = isCode ? "Code" : "Angler";
+    var firstName = isCode ? "OLIs" : "ILOs";
+    var secondName = isCode ? "Get" : "Fit";
+    var id = Model.IdPrefix;
+}
+
+<section class="marking-panel" aria-labelledby="@id-title" data-marking-panel>
+    <header class="marking-panel-header">
+        <h3 id="@id-title">Wortraum markings · @Model.OwnerLabel</h3>
+        <span class="marking-count">@p.Count @(p.Count == 1 ? "marking" : "markings")</span>
+        @if (p.CanEdit)
+        {
+            <span class="marking-role marking-role--owner">You can edit these markings</span>
+        }
+        else
+        {
+            <span class="marking-role">Read-only</span>
+        }
+    </header>
+
+    <details class="marking-legend">
+        <summary>How to read the two numbers</summary>
+        <p>
+            Each marking stores two numbers. The first (<code>@firstName</code>) is the role of this @kindName's marking:
+            <strong>3 Muss</strong>, <strong>2 Sollte</strong> or <strong>1 Nicht</strong>.
+            The second (<code>@secondName</code>) is what a matching @other must offer at the same coordinate.
+            The editor offers the five legacy pairs 3-3, 3-2, 2-2, 2-0 and 1-0. Meanings describe the current matching SQL,
+            not the historical guide; see the <a href="https://github.com/nulllogicone/OLI-it.Web/blob/main/docs/magic-match/semantic-spec.md">semantic specification</a>.
+        </p>
+        <p>
+            A Zweig is always saved together with the Knoten it was reached from (its anchor). The same Zweig under another Knoten is a different coordinate.
+            Saving a marking does not recompute catches; the Matching list changes after the next Fischen run.
+        </p>
+    </details>
+
+    @if (!string.IsNullOrEmpty(Model.Status))
+    {
+        <div class="marking-status @(Model.StatusIsError ? "marking-status--error" : "")" role="status">@Model.Status</div>
+    }
+
+    @if (p.Count == 0)
+    {
+        <div class="marking-empty">
+            <p><strong>No markings yet.</strong></p>
+            <p>
+                Without at least one marking this @kindName cannot be matched with any @other.
+                @if (p.CanEdit)
+                {
+                    <span>Search or browse the Wortraum below to add the first one.</span>
+                }
+            </p>
+        </div>
+    }
+    else
+    {
+        foreach (var netz in p.Groups)
+        {
+            <div class="marking-netz">
+                <h4 class="marking-netz-name"><span class="visually-hidden">Netz </span>@netz.NetzName</h4>
+                <ul class="marking-knoten-list">
+                    @foreach (var knoten in netz.Knoten)
+                    {
+                        <li class="marking-knoten">
+                            <div class="marking-knoten-name">
+                                <span class="visually-hidden">Knoten </span>@knoten.KnotenName
+                                @if (knoten.HasNodeAndBranchRows)
+                                {
+                                    <span class="marking-flag" title="The schema allows both; matching treats them as separate rows (open question Q7).">node and branch markings</span>
+                                }
+                            </div>
+                            <ul class="marking-rows">
+                                @foreach (var row in knoten.Rows)
+                                {
+                                    var rowId = $"{id}-{row.RowGuid:N}";
+                                    <li class="marking-row @(row.Notes.Count > 0 ? "marking-row--unusual" : "")" id="@rowId">
+                                        <div class="marking-coordinate">
+                                            @if (row.IsBranch)
+                                            {
+                                                <span class="marking-branch-icon" aria-hidden="true">└</span>
+                                                <span><span class="marking-baum">@row.BaumName</span> › <strong>@row.ZweigName</strong></span>
+                                            }
+                                            else
+                                            {
+                                                <span><strong>@row.KnotenName</strong> <span class="marking-scope">(Knoten itself)</span></span>
+                                            }
+                                        </div>
+                                        <div class="marking-weight">
+                                            <span class="weight-badge weight-@(row.IsOffered ? row.Weight : "other")"
+                                                  aria-label="@firstName @row.Verb, @secondName @row.Attribute">@row.Verb-@row.Attribute</span>
+                                            <span class="weight-verb">@MarkingWeights.VerbName(row.Verb)</span>
+                                        </div>
+                                        <p class="marking-meaning">@row.Meaning</p>
+                                        @if (row.Info != null)
+                                        {
+                                            <p class="marking-info">@row.Info</p>
+                                        }
+                                        @if (row.Notes.Count > 0)
+                                        {
+                                            <ul class="marking-notes" aria-label="Notes on this stored row">
+                                                @foreach (var note in row.Notes)
+                                                {
+                                                    <li>@note</li>
+                                                }
+                                            </ul>
+                                        }
+                                        @if (p.CanEdit)
+                                        {
+                                            <div class="marking-actions">
+                                                <form method="post" action="@(Model.EditorUrl)?handler=UpdateMarking" asp-antiforgery="true" class="marking-inline-form">
+                                                    <input type="hidden" name="row" value="@row.RowGuid" />
+                                                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                                    <label for="@rowId-w" class="visually-hidden">Weight for @(row.ZweigName ?? row.KnotenName)</label>
+                                                    <select id="@rowId-w" name="weight" class="form-select form-select-sm">
+                                                        @if (!row.IsOffered)
+                                                        {
+                                                            <option value="" selected>@row.Verb/@row.Attribute (stored, non-standard)</option>
+                                                        }
+                                                        @foreach (var option in MarkingWeights.Options)
+                                                        {
+                                                            if (option == row.Weight)
+                                                            {
+                                                                <option value="@option" selected>@MarkingWeights.OptionLabel(option, p.Kind)</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="@option">@MarkingWeights.OptionLabel(option, p.Kind)</option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <button type="submit" class="btn btn-sm btn-primary">Save weight</button>
+                                                </form>
+                                                <form method="post" action="@(Model.EditorUrl)?handler=RemoveMarking" asp-antiforgery="true" class="marking-inline-form"
+                                                      data-confirm="Remove the marking &quot;@(row.ZweigName ?? row.KnotenName)&quot;? Only this row is deleted.">
+                                                    <input type="hidden" name="row" value="@row.RowGuid" />
+                                                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove<span class="visually-hidden"> @(row.ZweigName ?? row.KnotenName)</span></button>
+                                                </form>
+                                            </div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+
+    <div class="marking-discover">
+        <h4>@(p.CanEdit ? "Add markings" : "Explore the Wortraum")</h4>
+        @if (p.CanEdit)
+        {
+            <form method="get" action="@(Model.EditorUrl)#markings" class="marking-search" role="search">
+                <label for="@id-q">Find a Knoten or Zweig</label>
+                <div class="marking-search-row">
+                    <input id="@id-q" name="q" type="search" value="@Model.Query" minlength="2" class="form-control" placeholder="e.g. Deutsch, Angebot, Berlin" />
+                    <button type="submit" class="btn btn-secondary">Search</button>
+                </div>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                @if (Model.SearchHits.Count == 0)
+                {
+                    <p class="no-data">No markable Knoten or Zweig matches “@Model.Query”.</p>
+                }
+                else
+                {
+                    <p class="marking-hint">A Zweig appears once for every Knoten it can be reached from. Choose the path you mean.</p>
+                    <ul class="marking-hits">
+                        @foreach (var hit in Model.SearchHits)
+                        {
+                            var already = p.Rows.Any(r => r.KnotenGuid == hit.KnotenGuid && r.ZweigGuid == hit.ZweigGuid);
+                            <li class="marking-hit">
+                                <div>
+                                    <strong>@hit.Label</strong>
+                                    <span class="marking-path">
+                                        @if (hit.IsBranch)
+                                        {
+                                            <span>Baum @hit.BaumName · via @hit.NetzName › @hit.KnotenName</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Knoten in @hit.NetzName</span>
+                                        }
+                                    </span>
+                                </div>
+                                @if (already)
+                                {
+                                    <span class="marking-already">Already marked</span>
+                                }
+                                else
+                                {
+                                    <form method="post" action="@(Model.EditorUrl)?handler=AddMarking" asp-antiforgery="true">
+                                        <input type="hidden" name="knoten" value="@hit.KnotenGuid" />
+                                        @if (hit.ZweigGuid is { } z)
+                                        {
+                                            <input type="hidden" name="zweig" value="@z" />
+                                        }
+                                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Mark<span class="visually-hidden"> @hit.Label</span></button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        }
+        <div class="marking-explorer" data-marking-explorer
+             data-kind="@p.Kind" data-owner="@p.OwnerGuid" data-can-edit="@(p.CanEdit ? "true" : "false")"
+             data-post-url="@(Model.EditorUrl)?handler=AddMarking" data-return-url="@Model.ReturnUrl">
+            <p class="marking-hint">
+                Browse the vocabulary from its root. Opening an item never saves anything@(p.CanEdit ? "; use Mark to add a marking with the Knoten's default weights" : "").
+                Numbers in brackets count this @kindName's markings further inside.
+            </p>
+            <button type="button" class="btn btn-sm btn-secondary" data-explorer-start aria-expanded="false">Browse the Wortraum</button>
+            <noscript><p class="no-data">The browser needs JavaScript. @(p.CanEdit ? "Use the search above instead." : "")</p></noscript>
+            @if (p.CanEdit)
+            {
+                <form hidden data-explorer-token>@Html.AntiForgeryToken()</form>
+            }
+            <div class="marking-tree" data-explorer-root></div>
+        </div>
+    </div>
+</section>

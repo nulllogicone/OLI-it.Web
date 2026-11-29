@@ -21,7 +21,8 @@
     {
         var tabs = new List<(string Id, string Label, bool IsActive)>
         {
-            ("catched", "Caught PostIts", true)
+            ("catched", "Caught PostIts", true),
+            ("markings", $"Markings ({Model.Markings?.Profile.Count ?? 0})", false)
         };
 
         @await Html.PartialAsync("_TabsNavigation", tabs)
@@ -29,6 +30,13 @@
         <div id="catched" class="tab-content active">
             <h3>Latest caught PostIts</h3>
             @await Html.PartialAsync("_ChildCatchedPostItsTable", Model.CatchedPostIts ?? new List<OLI_it.Web.Models.Spiegel>())
+        </div>
+
+        <div id="markings" class="tab-content">
+            @if (Model.Markings != null)
+            {
+                @await Html.PartialAsync("_MarkingPanel", Model.Markings)
+            }
         </div>
     }
 </div>
