@@ -17,10 +17,10 @@ public class HelloMcpEndpoint
         if (!root.TryGetProperty("id", out var id)) return req.CreateResponse(HttpStatusCode.Accepted);
         object? result = method switch
         {
-            "initialize" => new { protocolVersion = "2025-03-26", capabilities = new { tools = new {} }, serverInfo = new { name = "OLI-it", version = "0.1.0" } },
+            "initialize" => new { protocolVersion = "2025-03-26", capabilities = new { tools = new {} }, serverInfo = new { name = "OLI-it", version = "0.2.0" } },
             "ping" => new {},
-            "tools/list" => new { tools = new[] { new { name = "hello_world", description = "Say hello from OLI-it", inputSchema = new { type = "object", properties = new {} } } } },
-            "tools/call" when root.GetProperty("params").GetProperty("name").GetString() == "hello_world" => new { content = new[] { new { type = "text", text = "Hello World from OLI-it!" } }, isError = false },
+            "tools/list" => new { tools = MockTools.List() },
+            "tools/call" => MockTools.Call(root.GetProperty("params")),
             _ => null
         };
         var response = req.CreateResponse(HttpStatusCode.OK);
