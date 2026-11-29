@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "oli-it": {
+      "type": "http",
+      "url": "https://oli-mcp-jedqbtlg4wml6.azurewebsites.net/api/mcp",
+      "headers": {
+        "x-functions-key": "${OLI_MCP_KEY}"
+      },
+      "tools": [
+        "hello_world"
+      ]
+    }
+  }
+}
