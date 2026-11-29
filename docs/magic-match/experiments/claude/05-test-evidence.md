@@ -43,6 +43,17 @@ All database tests run against private LocalDB copies restored from the committe
 - Anonymous Angler page at 390 px with mobile emulation: document width 390 px, panel 350 px, no horizontal scroll.
 - No browser console errors.
 
-## Deployment and slot smoke test
+## CI
 
-See the completion report in the [README](README.md#deployment).
+Workflow run [46257783685](https://github.com/nulllogicone/OLI-it.Web/actions/runs/46257783685) on `baf95e4`: build succeeded; `Passed! Failed: 0, Passed: 30` with the filter `PostItCreationTests|Marking|AnglerTests`; deployed to `ux-claude`; production job skipped.
+
+## Slot smoke test (2026-11-29, read-only)
+
+| Check | Result |
+|---|---|
+| Deployment footer on ux-claude | Branch `feature/magic-match-claude`, commit `baf95e4…` |
+| Shared `test` slot after the deploy | Still `main` at `a8fe22c…` |
+| `/postit/…`, `/code/…`, `/angler/…`, `/markings/wortraum`, and unchanged `/wortraum` | **HTTP 500**: the slot cannot resolve its Key Vault connection strings (see the [blocker](README.md#blocker-the-ux-claude-slot-cannot-reach-its-database)) |
+| Anonymous POSTs to add/remove/update handlers | 400 (rejected before any handler ran) |
+
+The read-only and owner journeys on the slot are therefore **not verified**. They pass locally and in CI against private copies of the same data.
