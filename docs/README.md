@@ -40,6 +40,7 @@ Cross-repository context: [Semantic API consistency review (2026-10-19)](review/
 | [050-ui-wireframes.md](050-ui-wireframes.md) | Low-fidelity wireframes and interaction notes | stub |
 | [060-architecture.md](060-architecture.md) | Technical architecture, Database-First approach | draft |
 | [065-magic-match-logic.md](065-magic-match-logic.md) | SQL matchmaking behavior (`fischen`/`beissen`) | draft |
+| [magic-match/semantic-spec.md](magic-match/semantic-spec.md) | Revision-pinned Wortraum semantics, marking persistence and synthetic replay ([#63](https://github.com/nulllogicone/OLI-it.Web/issues/63)) | draft |
 | [070-decisions/](070-decisions/) | Architecture Decision Records (ADRs) | draft |
 | [080-backlog.md](080-backlog.md) | Prioritized MVP slices | stub |
 | [990-open-questions.md](990-open-questions.md) | Unresolved items parking lot | draft |
